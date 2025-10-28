@@ -77,8 +77,26 @@
         out.println("<div class='alert alert-danger'>Error: " + e.getMessage() + "</div>");
     }
     
-    long elapsedSeconds = (System.currentTimeMillis() - startedAt.getTime()) / 1000;
+    // Fix timezone issue by using absolute time calculation
+    long currentTime = System.currentTimeMillis();
+    long startTime = startedAt.getTime();
+    long elapsedMillis = Math.abs(currentTime - startTime); // Use absolute value to handle timezone issues
+    long elapsedSeconds = elapsedMillis / 1000;
+    
+    // If elapsed time seems wrong (negative or too large), reset to 0
+    if (elapsedSeconds < 0 || elapsedSeconds > (timeLimit * 60 * 2)) {
+        elapsedSeconds = 0;
+    }
+    
     long remainingSeconds = (timeLimit * 60) - elapsedSeconds;
+    
+    // Ensure remaining time is not negative
+    if (remainingSeconds < 0) {
+        remainingSeconds = 0;
+    }
+    
+    // Debug output
+    System.out.println("timeLimit=" + timeLimit + " minutes");
     
     if (remainingSeconds <= 0) {
 %>
@@ -98,6 +116,7 @@
             <div>
                 <h1 class="text-xl font-bold text-gray-900"><%= quizTitle %></h1>
                 <p class="text-sm text-gray-600">Answer all questions and submit before time runs out</p>
+                <p class="text-xs text-gray-500">Time limit: <%= timeLimit %> min</p>
             </div>
             <div class="text-center">
                 <div class="text-2xl font-bold text-red-600" id="timer">

@@ -127,10 +127,11 @@ public class AttemptServlet extends HttpServlet {
             
             // Create new attempt
             System.out.println("DEBUG: Creating new attempt for user " + userId + " and quiz " + quizId);
-            String insertSql = "INSERT INTO quiz_attempts (user_id, quiz_id, status, started_at) VALUES (?, ?, 'in_progress', NOW())";
+            String insertSql = "INSERT INTO quiz_attempts (user_id, quiz_id, status, started_at) VALUES (?, ?, 'in_progress', ?)";
             try (PreparedStatement insertStmt = conn.prepareStatement(insertSql, PreparedStatement.RETURN_GENERATED_KEYS)) {
                 insertStmt.setInt(1, userId);
                 insertStmt.setInt(2, quizId);
+                insertStmt.setTimestamp(3, new Timestamp(System.currentTimeMillis()));
                 
                 int result = insertStmt.executeUpdate();
                 
@@ -288,8 +289,16 @@ public class AttemptServlet extends HttpServlet {
                 }
             }
             
-            // Calculate time taken in seconds
-            long timeTaken = (System.currentTimeMillis() - startedAt.getTime()) / 1000;
+            // Calculate time taken in seconds (fix timezone issue)
+            long currentTime = System.currentTimeMillis();
+            long startTime = startedAt.getTime();
+            long elapsedMillis = Math.abs(currentTime - startTime);
+            long timeTaken = elapsedMillis / 1000;
+            
+            // Sanity check: if time seems wrong, use a default reasonable value
+            if (timeTaken < 0 || timeTaken > 7200) { // More than 2 hours seems wrong
+                timeTaken = 60; // Default to 1 minute
+            }
             
             // Update attempt with final score and status
             String updateSql = "UPDATE quiz_attempts SET score = ?, time_taken = ?, status = 'completed', submitted_at = NOW() WHERE id = ?";

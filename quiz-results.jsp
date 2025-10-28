@@ -21,9 +21,8 @@
             
             int quizId = Integer.parseInt(quizIdStr);
             int userId = (Integer) session.getAttribute("user_id");
-            String userRole = (String) session.getAttribute("role");
             
-            // Only teachers can view quiz results
+            // Only teachers can view quiz results (userRole is already available from header.jsp)
             if (!"teacher".equalsIgnoreCase(userRole)) {
                 response.sendRedirect("index.jsp");
                 return;
